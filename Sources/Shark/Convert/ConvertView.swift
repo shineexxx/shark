@@ -48,7 +48,12 @@ struct ConvertView: View {
             Image(systemName: "tray.and.arrow.down.fill")
                 .font(.system(size: 46, weight: .light))
                 .foregroundStyle(.tint)
-                .symbolEffect(.pulse, options: .repeating)
+                // Пульсации здесь нет намеренно. `.symbolEffect(.pulse,
+                // options: .repeating)` анимируется вечно, а вечная анимация
+                // заставляет перерисовывать всё окно — со стеклом и размытым
+                // фоном — каждый кадр, и делает это даже когда окна нет на
+                // экране. Пустая очередь это состояние покоя приложения,
+                // поэтому украшение стоило пятой части ядра круглые сутки.
 
             VStack(spacing: 5) {
                 Text(L("Drag files here"))

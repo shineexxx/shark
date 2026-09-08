@@ -83,44 +83,105 @@ extension ButtonStyle where Self == GlassButtonStyle {
 
 // MARK: - Фон
 
+/// Что происходит с интерфейсом прямо сейчас: приложение впереди и на экране
+/// есть видимое окно. Анимированному фону этого достаточно, чтобы решить,
+/// рисоваться ему или молчать.
+///
+/// Считаем по AppKit, а не по `scenePhase`: в фоновом режиме окно закрывается,
+/// но иерархия сцены остаётся жить, и SwiftUI продолжает считать её активной.
+/// Именно так фон сутки подряд перерисовывался в никуда.
+@MainActor
+final class ChromeActivity: ObservableObject {
+
+    static let shared = ChromeActivity()
+
+    @Published private(set) var isOnScreen = false
+
+    private init() {
+        let center = NotificationCenter.default
+        for name: Notification.Name in [
+            NSApplication.didBecomeActiveNotification,
+            NSApplication.didResignActiveNotification,
+            NSApplication.didChangeOcclusionStateNotification,
+            NSWindow.didBecomeKeyNotification,
+            NSWindow.didChangeOcclusionStateNotification,
+            NSWindow.willCloseNotification
+        ] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.recompute() }
+            }
+        }
+        recompute()
+    }
+
+    /// Закрытие окна приходит до того, как оно исчезнет из списка, поэтому
+    /// пересчитываем следующим тактом.
+    private func recompute() {
+        Task { @MainActor in
+            let visible = NSApp.windows.contains {
+                $0.canBecomeMain && $0.isVisible && $0.occlusionState.contains(.visible)
+            }
+            let next = NSApp.isActive && visible
+            if next != isOnScreen { isOnScreen = next }
+        }
+    }
+}
+
 /// Мягкие цветные пятна за стеклом — без них Liquid Glass выглядит плоско.
+///
+/// Движение медленное, период двенадцать секунд, поэтому тридцать кадров в
+/// секунду здесь ничего не добавляли: соседние кадры отличаются меньше чем на
+/// пиксель, а полноэкранное размытие пересчитывается каждый раз заново.
 struct AuroraBackground: View {
-    @State private var phase: Double = 0
+    @ObservedObject private var activity = ChromeActivity.shared
+
+    /// Холст рисуется маленьким и растягивается на всё окно. Пятна всё равно
+    /// размытые, деталей в них нет, а считать их в полном разрешении стоило
+    /// шестнадцать процентов процессора: размытие пересчитывает каждый пиксель
+    /// на каждом кадре. При таком масштабе достаточно радиуса в восемь пунктов —
+    /// растягивание доразмоет само.
+    private static let canvas = CGSize(width: 160, height: 112)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate / 12
-            Canvas { context, size in
-                context.fill(Path(CGRect(origin: .zero, size: size)),
-                             with: .color(Color(nsColor: .windowBackgroundColor)))
+        GeometryReader { geometry in
+            TimelineView(.animation(minimumInterval: 1.0 / 4.0,
+                                    paused: !activity.isOnScreen)) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate / 12
+                Canvas { context, size in
+                    context.fill(Path(CGRect(origin: .zero, size: size)),
+                                 with: .color(Color(nsColor: .windowBackgroundColor)))
 
-                let blobs: [(Color, CGFloat, CGFloat, Double)] = [
-                    (.blue,    0.24, 0.20, 0.0),
-                    (.purple,  0.78, 0.28, 1.7),
-                    (.teal,    0.62, 0.82, 3.1),
-                    (.indigo,  0.14, 0.76, 4.6)
-                ]
+                    let blobs: [(Color, CGFloat, CGFloat, Double)] = [
+                        (.blue,    0.24, 0.20, 0.0),
+                        (.purple,  0.78, 0.28, 1.7),
+                        (.teal,    0.62, 0.82, 3.1),
+                        (.indigo,  0.14, 0.76, 4.6)
+                    ]
 
-                for (color, x, y, offset) in blobs {
-                    let dx = CGFloat(sin(t + offset)) * size.width * 0.10
-                    let dy = CGFloat(cos(t * 0.8 + offset)) * size.height * 0.10
-                    let radius = min(size.width, size.height) * 0.55
-                    let center = CGPoint(x: x * size.width + dx, y: y * size.height + dy)
-                    let rect = CGRect(x: center.x - radius, y: center.y - radius,
-                                      width: radius * 2, height: radius * 2)
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .radialGradient(
-                            Gradient(colors: [color.opacity(0.40), color.opacity(0)]),
-                            center: center, startRadius: 0, endRadius: radius
+                    for (color, x, y, offset) in blobs {
+                        let dx = CGFloat(sin(t + offset)) * size.width * 0.10
+                        let dy = CGFloat(cos(t * 0.8 + offset)) * size.height * 0.10
+                        let radius = min(size.width, size.height) * 0.55
+                        let center = CGPoint(x: x * size.width + dx, y: y * size.height + dy)
+                        let rect = CGRect(x: center.x - radius, y: center.y - radius,
+                                          width: radius * 2, height: radius * 2)
+                        context.fill(
+                            Path(ellipseIn: rect),
+                            with: .radialGradient(
+                                Gradient(colors: [color.opacity(0.40), color.opacity(0)]),
+                                center: center, startRadius: 0, endRadius: radius
+                            )
                         )
-                    )
+                    }
                 }
+                .frame(width: Self.canvas.width, height: Self.canvas.height)
+                .blur(radius: 8)
+                .scaleEffect(x: geometry.size.width / Self.canvas.width,
+                             y: geometry.size.height / Self.canvas.height,
+                             anchor: .topLeading)
             }
-            .blur(radius: 42)
-            .ignoresSafeArea()
-            .onAppear { phase = t }
         }
+        .ignoresSafeArea()
     }
 }
 
