@@ -18,11 +18,11 @@ Paste a link and the source is checked before you commit to it: platform, title 
 
 ## Install
 
-**[⬇ Download Shark 1.1.2 (.dmg, 112 MB)](https://github.com/shineexxx/shark/releases/latest/download/Shark-1.1.2.dmg)**
+**[⬇ Download Shark 1.2 (.dmg, 110 MB)](https://github.com/shineexxx/shark/releases/latest/download/Shark-1.2.dmg)**
 
-Open the image and drag `Shark.app` onto the Applications shortcut inside. Then
-read [First launch](#first-launch) below — macOS blocks the app once, and that
-is expected.
+Open the image and drag `Shark.app` onto the Applications shortcut inside. That
+is all — the app is signed with a Developer ID and notarised by Apple, so it
+opens like any other app, with no warning to click through.
 
 Or install everything, including the command line tool, in one step:
 
@@ -39,24 +39,17 @@ already inside the app; nothing else is downloaded or installed.
 Updating later is `brew upgrade --cask shark`, and removing everything is
 `brew uninstall --zap --cask shark`.
 
-### First launch
+### Signing
 
-Shark is signed ad-hoc rather than with a paid Apple Developer ID, so macOS
-blocks the first launch. This is expected, it happens once, and it is not a sign
-that anything is wrong:
+Shark is signed with a Developer ID, built with the hardened runtime, and
+notarised by Apple; the ticket is stapled into the bundle, so the check passes
+even with no network. The bundled engines are signed too, each with the
+entitlements it actually needs — deno carries a JIT and yt-dlp unpacks its own
+interpreter at startup, and neither runs under the hardened runtime without
+them.
 
-1. Open Shark from Launchpad. macOS refuses and offers no way forward — that is
-   normal.
-2. Open **System Settings → Privacy & Security**, scroll to the bottom, and
-   click **Open Anyway** next to Shark.
-3. Open Shark again and confirm.
-
-From then on it launches like any other app, and the `shark` command works too.
-
-The honest version of what is happening: macOS marks anything downloaded from
-the internet, and only lets marked software through if it has been notarised by
-Apple. Notarisation requires a paid developer account. Your one confirmation in
-Settings clears the mark, which is exactly what that button is for.
+Earlier releases were signed ad-hoc, which made macOS block the first launch
+until you confirmed in **Privacy & Security**. From 1.2 that step is gone.
 
 ### Adding the command line tool to a manual install
 
@@ -369,7 +362,7 @@ Runs 31 real conversions across images, documents, audio and video on generated 
 
 ## Notes on packaging
 
-The app is ad-hoc signed and runs unsandboxed: it launches bundled binaries and writes wherever the user points it.
+The app is signed with a Developer ID, notarised, and runs unsandboxed: it launches bundled binaries and writes wherever the user points it.
 
 If the engines are missing the app says so and offers two ways out — rebuild with `Scripts/build.sh`, or drop `ffmpeg`, `ffprobe`, `yt-dlp` into `~/Library/Application Support/Shark/Tools/`.
 
