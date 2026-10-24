@@ -45,6 +45,30 @@ ARCHIVE="$ROOT/build/Shark-$VERSION.zip"
 rm -f "$ARCHIVE"
 ditto -c -k --sequesterRsrc --keepParent "$ROOT/build/Shark.app" "$ARCHIVE"
 
+# 3a. Нотаризация. Без неё подпись Developer ID не снимает блокировку при
+#     первом запуске: macOS пропускает скачанное только после проверки в Apple.
+#     Профиль учётных данных создаётся один раз командой
+#     `xcrun notarytool store-credentials shark --apple-id … --team-id … --password …`
+NOTARY_PROFILE="${NOTARY_PROFILE:-shark}"
+
+notarize() {
+  xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1 \
+    | sed 's/^/    /'
+}
+
+if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
+  say "Нотаризую архив"
+  notarize "$ARCHIVE"
+  # Штамп кладётся в сам бандл: с ним приложение проходит проверку и без сети.
+  xcrun stapler staple "$ROOT/build/Shark.app" | sed 's/^/    /'
+  # Архив пересобираем — в прежнем лежит копия без штампа.
+  rm -f "$ARCHIVE"
+  ditto -c -k --sequesterRsrc --keepParent "$ROOT/build/Shark.app" "$ARCHIVE"
+else
+  echo "предупреждение: профиль нотаризации «$NOTARY_PROFILE» не найден," >&2
+  echo "               выпуск будет блокироваться при первом запуске" >&2
+fi
+
 # 3b. DMG с оформленным окном: фон, стрелка и подпись «Drag to Applications».
 #     Образ сначала собирается перезаписываемым — расставить значки и назначить
 #     фон можно только в смонтированном томе, через Finder.
@@ -106,6 +130,12 @@ hdiutil detach "$MOUNT" >/dev/null
 say "Сжимаю образ"
 hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
 rm -f "$RW"
+
+if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
+  say "Нотаризую образ"
+  notarize "$DMG"
+  xcrun stapler staple "$DMG" | sed 's/^/    /'
+fi
 
 SHA="$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)"
 DMG_SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"

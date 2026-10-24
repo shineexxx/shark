@@ -61,6 +61,32 @@ did not.
 For anything touching the CLI, test through an installed symlink rather than
 the bundle path directly; several defects only appear that way.
 
+## Signing
+
+`Scripts/build.sh` signs with the first **Developer ID Application** identity it
+finds in the keychain, with the hardened runtime and a trusted timestamp —
+notarisation refuses a build without those two. Override the choice with
+`SIGN_IDENTITY=…`. With no Developer ID present the build falls back to ad-hoc,
+so a clone still builds and runs locally.
+
+The bundled engines are signed **first** and with their own entitlements
+(`Resources/Tools.entitlements`): signing the bundle seals what is already
+inside it, and `--deep` would overwrite their entitlements with the app's. deno
+carries a JIT and yt-dlp unpacks its own interpreter at startup, so both need
+executable memory that no signature covers — without those entitlements the
+notarised build passes review and then dies on launch.
+
+`Scripts/release.sh` notarises the archive, staples the ticket into the bundle,
+repacks, then notarises and staples the disk image. It needs a credentials
+profile, created once:
+
+```bash
+xcrun notarytool store-credentials shark --apple-id <id> --team-id <team> --password <app-specific-password>
+```
+
+Without that profile the release still publishes, with a warning: a signed but
+un-notarised build is still blocked on first launch.
+
 ## Releases
 
 ```bash

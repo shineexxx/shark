@@ -78,15 +78,38 @@ say "Рисую иконку"
   && cp "$ROOT/Resources/AppIcon.icns" "$CONTENTS/Resources/AppIcon.icns" \
   || echo "предупреждение: не удалось собрать иконку" >&2
 
-# 4. Подпись (ad-hoc — достаточно для запуска на своей машине)
-say "Подписываю"
+# 4. Подпись
+#
+# Если в связке ключей есть Developer ID — подписываем им, с усиленной средой
+# выполнения и доверенной меткой времени: без этих двух вещей нотаризация
+# не принимает сборку. Если сертификата нет (сборка из исходников у кого-то
+# другого), остаётся ad-hoc — приложение работает, но только на своей машине.
+SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
+  | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)}"
+
+if [ -n "$SIGN_IDENTITY" ]; then
+  say "Подписываю: $SIGN_IDENTITY"
+  SIGN_ARGS=(--force --options runtime --timestamp --sign "$SIGN_IDENTITY")
+else
+  say "Подписываю ad-hoc (Developer ID не найден)"
+  SIGN_ARGS=(--force --timestamp=none --sign -)
+fi
+
+# Вложенное подписывается первым: подпись бандла запечатывает уже подписанные
+# файлы, и обратный порядок ломает печать.
 for tool in "$CONTENTS/Resources/Tools/"*; do
   [ -f "$tool" ] || continue
-  codesign --force --sign - --timestamp=none "$tool" >/dev/null 2>&1 || true
+  codesign "${SIGN_ARGS[@]}" --entitlements "$ROOT/Resources/Tools.entitlements" \
+    "$tool" >/dev/null 2>&1 \
+    || echo "предупреждение: не удалось подписать $(basename "$tool")" >&2
 done
-codesign --force --deep --sign - --timestamp=none \
-  --entitlements "$ROOT/Resources/Shark.entitlements" "$APP" >/dev/null 2>&1 \
-  || codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+
+# Без --deep: он подписывает вложенное теми же правами, что и приложение,
+# затирая отдельные права движков. Нужное уже подписано выше.
+codesign "${SIGN_ARGS[@]}" --entitlements "$ROOT/Resources/Shark.entitlements" "$APP" \
+  || { echo "ошибка: не удалось подписать приложение" >&2; exit 1; }
+
+codesign --verify --strict --verbose=1 "$APP" 2>&1 | sed 's/^/    /'
 
 xattr -cr "$APP" 2>/dev/null || true
 
