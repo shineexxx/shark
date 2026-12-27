@@ -144,6 +144,9 @@ say "Готово: $(basename "$ARCHIVE"), $SIZE"
 say "zip  sha256: $SHA"
 say "dmg  sha256: $DMG_SHA  ($(du -h "$DMG" | cut -f1))"
 
+# Можно проверить оба готовых файла перед публикацией.
+if [ "${PACKAGE_ONLY:-0}" = "1" ]; then exit 0; fi
+
 # 4. Релиз
 say "Публикую релиз $TAG"
 gh release create "$TAG" "$ARCHIVE" "$DMG" \
@@ -160,4 +163,4 @@ has to be installed. The \`shark\` command and its manual page are linked
 automatically." \
   2>&1 | tail -2
 
-say "Обновите каск: sha256 $DMG_SHA"
+say "Обновите каск: sha256 $SHA"

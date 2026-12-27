@@ -136,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         holdMainWindow()
 
         AppUpdater.shared.checkOnLaunch()
+        EngineUpdater.shared.scheduleCheck()
 
         Task { @MainActor in
             if AppSettings.shared.showMenuBarItem { MenuBarController.shared.install() }

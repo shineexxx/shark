@@ -211,6 +211,7 @@ private struct EngineSettings: View {
             }
 
             Section {
+                Toggle(L("Automatically update yt-dlp"), isOn: $updater.automaticUpdates)
                 HStack {
                     Button(L("Update yt-dlp")) { updater.updateYtDlp() }
                         .disabled(updater.isUpdating)
@@ -233,7 +234,7 @@ private struct EngineSettings: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text(L("Sites keep changing, so yt-dlp goes stale faster than the rest. The update is stored next to the app data and can be reverted."))
+                Text(L("Shark checks daily for new versions of yt-dlp. Reverting to the bundled version turns off automatic updates."))
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

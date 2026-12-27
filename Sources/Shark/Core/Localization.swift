@@ -180,6 +180,10 @@ enum Localization {
         "media conversion, merging downloads": "конвертация медиа, склейка загрузок",
         "video and audio downloading": "загрузка видео и звука",
         "JS runtime for YouTube (optional)": "JS-рантайм для YouTube (необязателен)",
+        "Automatically update yt-dlp": "Автоматически обновлять yt-dlp",
+        "yt-dlp is up to date (%@)": "Установлена актуальная версия yt-dlp (%@)",
+        "The yt-dlp checksum did not match. The update was discarded.":
+            "Контрольная сумма yt-dlp не совпала. Обновление отменено.",
         "Update yt-dlp": "Обновить yt-dlp",
         "Revert": "Откатить",
         "Downloading…": "Скачиваю…",
@@ -189,8 +193,8 @@ enum Localization {
         "Download failed (HTTP %@)": "Не удалось скачать (HTTP %@)",
         "The downloaded file does not run — the update was not applied.":
             "Скачанный файл не запускается — обновление не применено.",
-        "Sites keep changing, so yt-dlp goes stale faster than the rest. The update is stored next to the app data and can be reverted.":
-            "Площадки постоянно меняются, поэтому yt-dlp устаревает быстрее остальных. Обновление кладётся рядом с данными приложения, и его можно откатить.",
+        "Shark checks daily for new versions of yt-dlp. Reverting to the bundled version turns off automatic updates.":
+            "Shark проверяет обновления yt-dlp раз в сутки. Откат к встроенной версии отключает автообновление.",
 
         // MARK: Настройки
         "Settings": "Настройки",

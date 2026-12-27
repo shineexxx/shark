@@ -18,7 +18,7 @@ Paste a link and the source is checked before you commit to it: platform, title 
 
 ## Install
 
-**[⬇ Download Shark 1.2 (.dmg, 110 MB)](https://github.com/shineexxx/shark/releases/latest/download/Shark-1.2.dmg)**
+**[⬇ Download Shark 1.3 (.dmg, 110 MB)](https://github.com/shineexxx/shark/releases/download/v1.3/Shark-1.3.dmg)**
 
 Open the image and drag `Shark.app` onto the Applications shortcut inside. That
 is all — the app is signed with a Developer ID and notarised by Apple, so it
@@ -267,13 +267,13 @@ Closing the window with the red button drops the app out of the Dock and leaves 
 
 **Downloads** — default download folder.
 
-**Engines** — status and versions of ffmpeg, ffprobe, yt-dlp and deno, plus a one-click yt-dlp update.
+**Engines** shows the status and versions of ffmpeg, ffprobe, yt-dlp and deno.
 
 ### Updating engines
 
-Sites keep changing, so yt-dlp goes stale faster than everything else. The **Update yt-dlp** button downloads the current release into Application Support rather than into the bundle: editing bundle contents breaks its signature, and the update would be lost on every reinstall.
+With **Automatically update yt-dlp** enabled, Shark checks GitHub for a new stable release on launch if a check is due, then once a day while the app is running. If a check fails, Shark retries in an hour. Use **Update yt-dlp** to check immediately. The CLI uses the same engine and never starts a background check.
 
-Engine lookup therefore checks Application Support **first**, treating the bundled binary as the baseline that an update overrides. The download is staged, de-quarantined, ad-hoc signed and executed once before it replaces anything — a truncated download must not leave the app without a working yt-dlp. A **Revert** button restores the bundled version.
+Shark verifies the download against the release’s SHA-256 digest and checks the executable’s version before replacing the copy in Application Support. The bundled copy stays intact. **Revert** restores it and turns off automatic yt-dlp updates. You can turn them back on in **Settings → Engines**.
 
 ### Updating Shark itself
 
